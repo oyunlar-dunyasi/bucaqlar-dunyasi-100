@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b78">
+<title>Bucaqlar dünyası — İsmayılova Arzu</title>
+<style>
+:root{color-scheme:light;--navy:#173b78;--blue:#2563eb;--pale:#eff6ff;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;background:linear-gradient(135deg,#dbeafe 0%,#fef3c7 100%);font:17px system-ui,-apple-system,"Segoe UI",sans-serif;color:#172554;display:grid;place-items:center}
+main{width:min(100%,620px);background:#fff;border-radius:28px;padding:clamp(20px,5vw,34px);box-shadow:0 16px 44px #1e3a8a20;text-align:center}
+h1{font-size:clamp(27px,6vw,35px);margin:4px 0 5px;color:var(--navy)}
+.author{font-size:15px;font-weight:800;letter-spacing:.08em;color:#64748b;margin:0 0 10px;text-transform:uppercase}
+.sub{color:#64748b;margin:0 0 22px;font-size:15px}
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:800;margin:12px 0;color:#334155;font-size:15px}
+progress{width:100%;height:13px;accent-color:var(--blue);margin-bottom:20px}
+.panel{background:linear-gradient(145deg,#eff6ff,#f8fbff);border:1px solid #dbeafe;border-radius:22px;padding:20px 12px;margin:8px 0 18px}
+#degree{font-size:clamp(64px,17vw,94px);font-weight:900;line-height:1.1;color:var(--blue);margin:6px 0}
+h2{font-size:clamp(21px,5vw,27px);margin:18px 0}
+.answers{display:grid;grid-template-columns:1fr;gap:11px}
+.answer{width:100%;padding:16px 12px;border:2px solid #dbeafe;border-radius:16px;background:var(--pale);color:#172554;font-size:18px;font-weight:800;cursor:pointer;transition:transform .12s,border-color .12s}
+.answer:active{transform:scale(.99)}.answer:disabled{opacity:1;cursor:default}.answer.good{background:#dcfce7;border-color:#16a34a;color:#166534}.answer.bad{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+#feedback{min-height:30px;font-weight:800;margin:14px 0}
+.action{width:100%;border:0;border-radius:16px;padding:16px;background:var(--blue);color:white;font-size:18px;font-weight:800;cursor:pointer}
+.action:focus-visible,.answer:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+#next[hidden],#result[hidden],#game[hidden]{display:none}
+.result{background:#fffbeb;border:1px solid #fde68a;border-radius:20px;padding:22px;margin-top:12px}
+.result-mark{font-size:54px}.result-note{font-size:18px;font-weight:800}
+@media(min-width:520px){.answers{grid-template-columns:1fr 1fr}.answer{min-height:68px}}
+@media(max-width:420px){body{padding:10px}main{border-radius:22px;padding:20px 16px}.answer{font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>📐 Bucaqlar dünyası</h1>
+<p class="author">İsmayılova Arzu</p>
+<p class="sub">Dərəcəni oxu, düzgün bucaq növünü seç və xal qazan!</p>
+</header>
+<section id="game" aria-live="polite">
+<div class="top"><span id="status">Sual 1/100</span><span id="score">⭐ 0 xal</span></div>
+<progress id="bar" max="100" value="0" aria-label="Oyunun gedişi"></progress>
+<div class="panel"><div id="degree">45°</div></div>
+<h2>Bu, hansı bucaqdır?</h2>
+<div id="answers" class="answers"></div>
+<p id="feedback" aria-live="assertive"></p>
+<button id="next" class="action" hidden>Növbəti sual →</button>
+</section>
+<section id="result" class="result" hidden>
+<div class="result-mark">🏆</div>
+<h2>Oyun başa çatdı!</h2>
+<p id="total" class="result-note"></p>
+<p id="message"></p>
+<button id="restart" class="action">Yenidən oyna</button>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const values=[20,30,45,60,75,89,90,91,100,110,120,130,135,145,150,160,170,179,180,25,35,50,65,80,85,95,105,115,125,140,155,165,175,10,15,40,55,70,88,92,98,108,118,128,138,148,158,168,178,180,22,32,42,52,62,72,82,87,90,93,97,102,112,122,132,142,152,162,172,178,18,28,38,48,58,68,78,84,89,91,96,104,114,124,134,144,154,164,174,179,12,24,34,44,54,64,74,86,106,126];
+const choices=['İti bucaq','Düz bucaq','Kor bucaq','Açıq bucaq'];
+const $=id=>document.getElementById(id);
+let questions=[],index=0,points=0,locked=false;
+function kind(deg){if(deg<90)return 'İti bucaq';if(deg===90)return 'Düz bucaq';if(deg<180)return 'Kor bucaq';return 'Açıq bucaq'}
+function shuffle(items){for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items}
+function start(){questions=shuffle([...values]);index=0;points=0;locked=false;$('game').hidden=false;$('result').hidden=true;showQuestion()}
+function showQuestion(){
+ locked=false;const deg=questions[index];
+ $('status').textContent=`Sual ${index+1}/100`;
+ $('score').textContent=`⭐ ${points} xal`;
+ $('bar').value=index;
+ $('degree').textContent=deg+'°';
+ $('feedback').textContent='';$('next').hidden=true;$('answers').replaceChildren();
+ shuffle([...choices]).forEach(label=>{const button=document.createElement('button');button.type='button';button.className='answer';button.textContent=label;button.addEventListener('click',()=>answer(label,button,deg));$('answers').append(button)});
+}
+function answer(selected,selectedButton,deg){
+ if(locked)return;locked=true;const correct=kind(deg);
+ if(selected===correct){points++;$('feedback').textContent='Afərin! Düzgün cavabdır.';$('feedback').style.color='var(--green)'}
+ else{$('feedback').textContent='Düzgün cavab: '+correct;$('feedback').style.color='var(--red)'}
+ [...$('answers').children].forEach(button=>{button.disabled=true;if(button.textContent===correct)button.classList.add('good');else if(button===selectedButton)button.classList.add('bad')});
+ $('score').textContent=`⭐ ${points} xal`;$('bar').value=index+1;
+ $('next').textContent=index===99?'Nəticəni göstər':'Növbəti sual →';$('next').hidden=false;
+}
+$('next').addEventListener('click',()=>{if(!locked)return;index++;if(index===100){$('game').hidden=true;$('result').hidden=false;$('total').textContent=`100 sualdan ${points} düzgün cavab — ${points}%`;$('message').textContent=points>=90?'Əla nəticə!':points>=70?'Yaxşı nəticə!':points>=50?'Bir az da məşq et!':'Mövzunu təkrar et və yenidən sına!';}else showQuestion()});
+$('restart').addEventListener('click',start);
+start();
+})();
+</script>
+</body>
+</html>
